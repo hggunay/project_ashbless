@@ -203,7 +203,8 @@ function kutuphaneciMetni() {
     const bitis = n.bitis || kutGun(new Date(new Date(n.tarih + 'T00:00:00').getTime() + 2 * 86400000));
     return n.tarih <= bugun && bugun <= bitis;
   }).sort((a, b) => b.tarih.localeCompare(a.tarih))[0];
-  if (el) return { metin: escapeHtml(el.metin), el: true };
+  // isteğe bağlı alanlar: ilan = ASCII pano (satır sonları korunur), imza = başka biri yazdıysa adı
+  if (el) return { metin: escapeHtml(el.metin), el: true, ilan: el.ilan ? escapeHtml(el.ilan) : '', imza: el.imza ? escapeHtml(el.imza) : '' };
   // 2) Fısıltı
   const uyeler = kutUyeler();
   const ozel = [];
@@ -239,13 +240,14 @@ function kutuphaneciNotuCiz() {
   const kutu = document.getElementById('kutuphaneciNotu');
   if (!kutu || typeof db === 'undefined' || !db.users) return;
   kutuphaneciElNotlariniGetir();
-  const { metin, el } = kutuphaneciMetni();
-  if (kutu.dataset.metin === metin) return;   // aynı not → yeniden canlandırma
-  kutu.dataset.metin = metin;
+  const { metin, el, ilan, imza } = kutuphaneciMetni();
+  const anahtar = metin + (ilan || '') + (imza || '');
+  if (kutu.dataset.metin === anahtar) return;   // aynı not → yeniden canlandırma
+  kutu.dataset.metin = anahtar;
   kutu.innerHTML = `
     <div class="kut-baslik"><span class="kut-mum">🕯️</span> ${el ? 'Kütüphanecinin Notu' : 'Raflar arasından bir fısıltı...'}</div>
-    <div class="kut-metin">${metin}</div>
-    <div class="kut-imza">— Kütüphaneci (Ali)</div>
+    <div class="kut-metin">${metin}</div>${ilan ? `<pre class="kut-ilan">${ilan}</pre>` : ''}
+    <div class="kut-imza">— ${imza || 'Kütüphaneci (Ali)'}</div>
     <div class="kut-alt"><button class="kut-yaz" onclick="kutMektupAc()">✉️ Kütüphaneciye yaz</button><span id="kutMektupBilgi" class="kut-bilgi"></span></div>
     <div id="kutMektupForm" style="display:none">
       <textarea id="kutMektupMetin" maxlength="500" rows="3" placeholder="Masaya bir not bırak... Kütüphaneci okuyacak."></textarea>
