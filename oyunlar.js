@@ -638,15 +638,23 @@ function kesifListesiHtml(kisi){
   const liste = Object.entries(kesifListesi(kisi || me)).sort((a, b) => (b[1].ts || 0) - (a[1].ts || 0));
   if (!liste.length) return '';
   const gorunen = _kesifTumu ? liste : liste.slice(0, KESIF_ILK_GOSTERIM);
-  const satir = ([id, o]) => `
-    <li class="kesif-satir">
-      <span class="kesif-satir-ad"><b>${escapeHtml(o.baslik)}</b> <span>${escapeHtml(o.yazar)}</span></span>
+  /* ✔️ okundu işareti (6.12.2026, Gökşin): Kısa Okumalarım'daki "Okundu" kayıtlarıyla
+     ADA göre eşleşir (oykuNormal = mükerrer denetiminin aynısı). Ayrı kayıt yok;
+     tsundoku'dan okundu yapılınca kendiliğinden çıkar. Ad farklı girildiyse çıkmaz — bilerek. */
+  const okunan = new Set(((db.stories && db.stories[kisi || me]) || [])
+    .filter(s => s.status === 'read').map(s => oykuNormal(s.title)));
+  const satir = ([id, o]) => {
+    const okundu = okunan.has(oykuNormal(o.baslik));
+    return `
+    <li class="kesif-satir${okundu ? ' kesif-okundu' : ''}">
+      <span class="kesif-satir-ad">${okundu ? '<i class="kesif-tik" title="Okundu">✔️</i> ' : ''}<b>${escapeHtml(o.baslik)}</b> <span>${escapeHtml(o.yazar)}</span></span>
       ${sahip ? `<span class="kesif-satir-dugmeler">
         <a href="${escapeHtml(o.oku)}" target="_blank" rel="noopener">Oku</a>
         <a href="${escapeHtml(o.indir)}" target="_blank" rel="noopener">İndir</a>
         <button onclick="kesifTsundokuEkle('${id}', this)" title="Tsundoku'ya ekle">📥</button>
       </span>` : ''}
     </li>`;
+  };
   return `
     <details class="kesif-liste"${_kesifAcik ? ' open' : ''} ontoggle="_kesifAcik=this.open">
       <summary>📜 ${sahip ? 'Keşfettiğin' : 'Keşfettiği'} öyküler (${liste.length})</summary>
