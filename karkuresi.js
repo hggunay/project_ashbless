@@ -37,10 +37,17 @@
   function boyut(){
     if(!tuval) return;
     const d = window.devicePixelRatio || 1;
-    tuval.width = innerWidth * d; tuval.height = innerHeight * d;
+    tuval.width = Math.round(innerWidth * d); tuval.height = Math.round(innerHeight * d);
     tuval.getContext('2d').setTransform(d,0,0,d,0,0);
   }
   addEventListener('resize', boyut);
+  // Uygulamadan çıkınca kar küresini tamamen kaldır; dönüşte temiz başlasın
+  document.addEventListener('visibilitychange', () => {
+    if(document.visibilityState === 'visible') return;
+    if(cizim) cancelAnimationFrame(cizim);
+    cizim = null; sonZaman = 0; taneler = []; onceki = null; sarsintilar = [];
+    if(tuval){ tuval.remove(); tuval = null; }
+  });
 
   function savur(){
     tuvalKur();
@@ -67,7 +74,14 @@
     // Saniyeye bağlı: 60 Hz ve 120 Hz ekranda aynı hız. Birim = 1/60 sn; uzun takılmada 3 kareyle sınırla.
     const k = sonZaman ? Math.min(3, (zaman - sonZaman) / (1000/60)) : 1;
     sonZaman = zaman;
-    c.clearRect(0,0,W,H);
+    // 7.12: başka uygulamadan dönünce Android tuvalin ayarını sıfırlayabiliyor → taneler iz bırakıp
+    // beyaz çizgiler oluşturdu (Gökşin'in ekran görüntüsü). Her karede boyutu denetle, tuvalin
+    // TAMAMINI ayarsız temizle, ölçeği yeniden kur.
+    const d = window.devicePixelRatio || 1;
+    if(tuval.width !== Math.round(W*d) || tuval.height !== Math.round(H*d)) boyut();
+    c.setTransform(1,0,0,1,0,0);
+    c.clearRect(0,0,tuval.width,tuval.height);
+    c.setTransform(d,0,0,d,0,0);
     taneler = taneler.filter(t => t.y < H + 20 && t.yas < 720);
     for(const t of taneler){
       t.yas += k;
