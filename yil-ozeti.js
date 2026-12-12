@@ -474,23 +474,26 @@ async function yoResimPaylas(){
     if(!blob) throw new Error('dosya yok');
     yoHazirDosya=new File([blob],`okuma-yolculugu-${yoDurum.yil}.${uzanti}`,{type:blob.type||'image/png'});
     if(b&&b.isConnected){ b.textContent='📤 Paylaş'; b.disabled=false; b.classList.remove('yo-pop'); void b.offsetWidth; b.classList.add('yo-pop'); }
+    yoPanoNotu();
   }catch(e){
     console.warn('yoResimPaylas',e);
     if(typeof notify==='function') notify('⚠️','Paylaşım dosyası hazırlanamadı.');
     if(b&&b.isConnected){ b.textContent='📤 Dışarıda paylaş'; b.disabled=false; }
   }
 }
+// Talimat paylaşım menüsü AÇILMADAN önce görünsün (12.12, Gökşin: "başkası nasıl bilsin").
+// Kopyalama ise Paylaş dokunuşunda yapılır: panoya yazmak taze bir dokunuş ister.
+function yoPanoNotu(){
+  const k=document.getElementById('yoKatman'); if(!k||k.querySelector('.yo-pano')) return;
+  const kutu=k.querySelector('.yo-son-dugmeler'); if(!kutu) return;
+  kutu.insertAdjacentHTML('afterend','<div class="yo-pano">📋 Paylaş’a basınca davet yazısı kopyalanır.<br><b>Açıklama kutusuna basılı tut → Yapıştır.</b></div>');
+}
 async function yoBaglantiKopyala(){
   const yil=yoDurum?yoDurum.yil:'';
   const metin=`✨ ${yil} okuma yolculuğum
 Sen de kendi rafını kur 📚
 ${YO_SITE}`;
-  try{ await navigator.clipboard.writeText(metin); }catch(e){ return false; }
-  const kutu=document.querySelector('#yoKatman .yo-son-dugmeler');
-  if(kutu&&!kutu.querySelector('.yo-pano')){
-    kutu.insertAdjacentHTML('afterend','<div class="yo-pano">📋 Açıklama ve bağlantı kopyalandı.<br>Paylaşırken açıklama alanına yapıştırabilirsin.</div>');
-  }
-  return true;
+  try{ await navigator.clipboard.writeText(metin); return true; }catch(e){ return false; }
 }
 async function yoDosyaGonder(dosya){
   await yoBaglantiKopyala();
@@ -559,7 +562,7 @@ document.addEventListener('keydown',ev=>{
 .yo-son-dugmeler{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.8rem;}
 .yo-son-dugmeler button{font-family:'Space Mono',monospace;font-size:.75rem;padding:.6rem 1rem;border-radius:20px;border:1px solid var(--gold,#c9a227);background:#c9a2271a;color:var(--parchment,#f5edd6);cursor:pointer;}
 .yo-banner{border-color:var(--gold,#c9a227);}
-.yo-pano{font-family:'Crimson Pro',serif;font-style:italic;font-size:.95rem;opacity:.75;margin-top:.9rem;line-height:1.35;}
+.yo-pano{font-family:'Crimson Pro',serif;font-size:1rem;margin:.9rem auto 0;max-width:22rem;line-height:1.4;padding:.6rem .8rem;border:1px solid rgba(212,175,95,.55);border-radius:10px;background:rgba(212,175,95,.12);color:#f3e6c4;}.yo-pano b{color:#ffd98a;}
 @keyframes yoPop{0%{transform:scale(1)}35%{transform:scale(1.28)}60%{transform:scale(.94)}100%{transform:scale(1)}}
 #yoKatman button.yo-pop{animation:yoPop .38s cubic-bezier(.34,1.56,.64,1);}
 .yo-mini-izgara{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;margin-top:.55rem;}
