@@ -228,6 +228,7 @@ function yoKartCiz(yon){
     ${k.ek?`<div class="yo-ek">${e(k.ek)}</div>`:''}
     ${k.son?`<div class="yo-son-dugmeler">
         ${yoDurum.kendim&&!yoDurum.izlenen?yoPaylasDugmesi(yoDurum.yil):''}
+        ${yoDurum.kendim&&!yoDurum.izlenen?`<button id="yoResimBtn" onclick="yoResimPaylas()">📤 Dışarıda paylaş</button>`:''}
         <button onclick="yoBastan()">↺ Baştan izle</button>
         <button onclick="yoKapat()">Kapat</button>
       </div>`:''}
@@ -292,6 +293,203 @@ function yoAkisKartiHtml(card){
     <div onclick="yoAc('${card.u}','${card.yil}')" style="font-family:'Space Mono',monospace;font-size:.62rem;color:var(--gold);margin-top:.5rem;cursor:pointer">▶ sunumu izle</div>`;
 }
 
+// ── Dışarıda paylaş: tek resim (ADIM 3) ───────────────────────────────
+// 1080×1920 (telefon ekranı / Instagram hikâyesi). Perili kütüphane süsü,
+// altta solda karekod (site adresi), sağda Gökşin'in altın imzası.
+// Veritabanına HİÇBİR ŞEY yazmaz; resim telefonun kendi paylaş menüsüne gider,
+// desteklemeyen tarayıcıda indirilir.
+const YO_RESIM_W=1080, YO_RESIM_H=1920;
+function yoGorselYukle(src){
+  return new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=src; });
+}
+function yoSigdir(ctx,metin,maxW,boyut,stil,aile,min){
+  let b=boyut;
+  do{ ctx.font=`${stil} ${b}px ${aile}`; if(ctx.measureText(metin).width<=maxW) return b; b-=2; }while(b>(min||18));
+  return b;
+}
+function yoKoseSusu(ctx,x,y,sx,sy){
+  // köşe kıvrımı: iki çeyrek yay + elmas
+  ctx.save(); ctx.translate(x,y); ctx.scale(sx,sy);
+  ctx.beginPath(); ctx.arc(0,0,46,0,Math.PI/2); ctx.stroke();
+  ctx.beginPath(); ctx.arc(0,0,30,0,Math.PI/2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,-10); ctx.lineTo(10,0); ctx.lineTo(0,10); ctx.lineTo(-10,0); ctx.closePath(); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(60,0); ctx.quadraticCurveTo(90,-14,120,0); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0,60); ctx.quadraticCurveTo(-14,90,0,120); ctx.stroke();
+  ctx.restore();
+}
+function yoAyrac(ctx,y,genislik){
+  const cx=YO_RESIM_W/2;
+  ctx.save(); ctx.globalAlpha=.55;
+  ctx.beginPath(); ctx.moveTo(cx-genislik/2,y); ctx.lineTo(cx-18,y); ctx.moveTo(cx+18,y); ctx.lineTo(cx+genislik/2,y); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(cx,y-7); ctx.lineTo(cx+7,y); ctx.lineTo(cx,y+7); ctx.lineTo(cx-7,y); ctx.closePath(); ctx.fill();
+  ctx.restore();
+}
+// Ön katman: çerçeve, yazılar, karekod, imza — SAYDAM zemin üstüne bir kez çizilir.
+// Zemin (ışık + toz) her karede ayrıca çizilir; resimde t=0 karesi kullanılır.
+async function yoOnKatman(kartlar,yil,ad){
+  try{ await Promise.all([
+    document.fonts.load('700 60px "Playfair Display"'), document.fonts.load('italic 400 40px "Crimson Pro"'),
+    document.fonts.load('400 40px "Crimson Pro"'), document.fonts.load('400 24px "Space Mono"')]); }catch(e){}
+  const [imza,karekod]=await Promise.all([yoGorselYukle('yo-imza.png'),yoGorselYukle('yo-karekod.png')]);
+  const c=document.createElement('canvas'); c.width=YO_RESIM_W; c.height=YO_RESIM_H;
+  const x=c.getContext('2d');
+  const ALTIN='#c9a227', ALTIN2='#e8c85a', PARS='#f5edd6';
+  // çerçeve
+  x.strokeStyle=ALTIN; x.fillStyle=ALTIN; x.lineWidth=2;
+  x.globalAlpha=.85; x.strokeRect(44,44,992,1832);
+  x.globalAlpha=.45; x.lineWidth=1; x.strokeRect(60,60,960,1800); x.globalAlpha=1; x.lineWidth=2;
+  yoKoseSusu(x,60,60,1,1); yoKoseSusu(x,1020,60,-1,1); yoKoseSusu(x,60,1860,1,-1); yoKoseSusu(x,1020,1860,-1,-1);
+  // başlık
+  x.textAlign='center'; x.textBaseline='alphabetic';
+  x.fillStyle=ALTIN; x.font='400 26px "Space Mono", monospace';
+  x.fillText('✦  O K U M A   Y O L C U L U Ğ U  ✦',540,190);
+  x.fillStyle=ALTIN2; x.font='700 150px "Playfair Display", serif'; x.fillText(String(yil),540,345);
+  if(ad){ x.fillStyle=PARS; x.globalAlpha=.85; yoSigdir(x,ad,760,48,'italic 400','"Crimson Pro", serif'); x.fillText(ad,540,410); x.globalAlpha=1; }
+  x.strokeStyle=ALTIN; x.fillStyle=ALTIN; yoAyrac(x,455,560);
+  // satırlar
+  const satirlar=kartlar.filter(k=>!k.son), son=kartlar.find(k=>k.son);
+  const ust=500, alt=son?1440:1560;
+  const h=Math.min(150,(alt-ust)/Math.max(1,satirlar.length));
+  satirlar.forEach((k,i)=>{
+    const y=ust+i*h;
+    x.textAlign='center'; x.font=`${Math.round(h*.42)}px serif`; x.fillStyle=PARS; x.fillText(k.ikon||'',165,y+h*.62);
+    x.textAlign='left';
+    x.fillStyle=ALTIN; x.font='400 22px "Space Mono", monospace'; x.fillText(String(k.ust||'').toLocaleUpperCase('tr'),250,y+h*.36);
+    const deger=k.sayi!=null?`${Number(k.sayi).toLocaleString('tr-TR')} ${k.birim||''}`:(k.baslik||'');
+    x.fillStyle=PARS; yoSigdir(x,deger,720,Math.round(h*.34),'700','"Playfair Display", serif',24); x.fillText(deger,250,y+h*.72);
+    const kucuk=[k.alt,k.ek].filter(Boolean).join(' · ');
+    if(kucuk&&h>=120){ x.fillStyle=PARS; x.globalAlpha=.6; yoSigdir(x,kucuk,720,24,'italic 400','"Crimson Pro", serif',16); x.fillText(kucuk,250,y+h*.92); x.globalAlpha=1; }
+    if(i<satirlar.length-1){ x.save(); x.strokeStyle=ALTIN; x.globalAlpha=.18; x.lineWidth=1; x.beginPath(); x.moveTo(150,y+h); x.lineTo(930,y+h); x.stroke(); x.restore(); }
+  });
+  // okur tipi
+  if(son){
+    x.strokeStyle=ALTIN; x.fillStyle=ALTIN; yoAyrac(x,1465,420);
+    x.textAlign='center';
+    x.font='70px serif'; x.fillStyle=PARS; x.fillText(son.ikon||'',540,1560);
+    x.fillStyle=ALTIN2; yoSigdir(x,son.baslik||'',760,62,'700','"Playfair Display", serif'); x.fillText(son.baslik||'',540,1632);
+    if(son.alt){ x.fillStyle=PARS; x.globalAlpha=.8; x.font='italic 400 32px "Crimson Pro", serif'; x.fillText(son.alt,540,1678); x.globalAlpha=1; }
+  }
+  // alt köşeler: solda karekod, sağda imza
+  if(karekod){
+    x.save(); x.fillStyle=PARS; x.globalAlpha=.95; x.fillRect(126,1652,136,136); x.restore();
+    x.drawImage(karekod,130,1656,128,128);
+    x.textAlign='left'; x.fillStyle=ALTIN; x.globalAlpha=.7; x.font='400 17px "Space Mono", monospace';
+    x.fillText('The Armchair',278,1748); x.fillText('Adventurers',278,1772); x.globalAlpha=1;
+  }
+  if(imza){ const ih=190, iw=imza.width*ih/imza.height; x.globalAlpha=.92; x.drawImage(imza,950-iw,1792-ih,iw,ih); x.globalAlpha=1; }
+  return c;
+}
+
+// Toz zerreleri: her biri kapalı bir yörüngede süzülür ve kendi ritminde
+// parıldar → video döngüsü dikişsiz (t ve t+SURE aynı kare).
+const YO_VIDEO_SURE=5;   // saniye
+function yoZerreler(yil){
+  let t=yil*9301+49297; const rnd=()=>((t=(t*9301+49297)%233280)/233280);
+  const z=[];
+  // ince toz + birkaç büyük, parlayan "ışık böceği"
+  for(let i=0;i<170;i++){
+    const iri=i<26;
+    z.push({x:rnd()*1080, y:rnd()*1920, r:iri?(2.6+rnd()*2.8):(0.8+rnd()*1.8), a:iri?(.45+rnd()*.4):(.15+rnd()*.4), iri,
+      ax:30+rnd()*70, ay:60+rnd()*140, fx:1+Math.floor(rnd()*2), fy:1, faz:rnd()*6.283, pf:1+Math.floor(rnd()*3), pfaz:rnd()*6.283});
+  }
+  return z;
+}
+function yoZeminCiz(x,zerreler,t){   // t: 0..1 (döngü içindeki yer)
+  const nefes=.5+.5*Math.sin(t*6.283);             // mum ışığı: 0..1
+  const titre=.5+.5*Math.sin(t*6.283*3+1.1);        // hafif titreşim
+  const g=x.createRadialGradient(540,600,60,540,860,900+nefes*420);
+  g.addColorStop(0,`rgb(${70+nefes*45+titre*10},${48+nefes*30+titre*6},${18+nefes*10})`);
+  g.addColorStop(.5,`rgb(${34+nefes*10},${23+nefes*6},${10+nefes*3})`);
+  g.addColorStop(1,'#0b0703');
+  x.fillStyle=g; x.fillRect(0,0,YO_RESIM_W,YO_RESIM_H);
+  // üstte ikinci, yumuşak bir hale (lamba)
+  const h=x.createRadialGradient(540,250,10,540,250,420);
+  h.addColorStop(0,`rgba(232,200,90,${(.10+nefes*.16).toFixed(3)})`); h.addColorStop(1,'rgba(232,200,90,0)');
+  x.fillStyle=h; x.fillRect(0,0,YO_RESIM_W,800);
+  zerreler.forEach(p=>{
+    const px=p.x+p.ax*Math.sin(t*6.283*p.fx+p.faz);
+    const py=p.y+p.ay*Math.sin(t*6.283*p.fy+p.faz*1.3);
+    const al=p.a*(.35+.65*(.5+.5*Math.sin(t*6.283*p.pf+p.pfaz)));
+    if(p.iri){
+      const hg=x.createRadialGradient(px,py,0,px,py,p.r*5);
+      hg.addColorStop(0,`rgba(255,226,140,${al.toFixed(3)})`); hg.addColorStop(1,'rgba(255,226,140,0)');
+      x.fillStyle=hg; x.beginPath(); x.arc(px,py,p.r*5,0,6.283); x.fill();
+    }
+    x.fillStyle=`rgba(240,210,110,${al.toFixed(3)})`; x.beginPath(); x.arc(px,py,p.r,0,6.283); x.fill();
+  });
+}
+async function yoResimCiz(kartlar,yil,ad){
+  const on=await yoOnKatman(kartlar,yil,ad);
+  const c=document.createElement('canvas'); c.width=YO_RESIM_W; c.height=YO_RESIM_H;
+  const x=c.getContext('2d');
+  yoZeminCiz(x,yoZerreler(yil),0); x.drawImage(on,0,0);
+  return await new Promise(ok=>c.toBlob(ok,'image/png'));
+}
+// Kısa, sessiz, döngülü video. Telefon desteklemiyorsa null döner → resme düşülür.
+function yoVideoTuru(){
+  if(typeof MediaRecorder==='undefined'||!HTMLCanvasElement.prototype.captureStream) return null;
+  return ['video/mp4;codecs=avc1','video/mp4','video/webm;codecs=vp9','video/webm']
+    .find(t=>{ try{ return MediaRecorder.isTypeSupported(t); }catch(e){ return false; } })||null;
+}
+async function yoVideoCiz(kartlar,yil,ad){
+  const tur=yoVideoTuru(); if(!tur) return null;
+  const on=await yoOnKatman(kartlar,yil,ad);
+  const zerreler=yoZerreler(yil);
+  const c=document.createElement('canvas'); c.width=YO_RESIM_W; c.height=YO_RESIM_H;
+  const x=c.getContext('2d');
+  const kare=t=>{ yoZeminCiz(x,zerreler,t); x.drawImage(on,0,0); };
+  kare(0);
+  const akis=c.captureStream(30);
+  const kayit=new MediaRecorder(akis,{mimeType:tur, videoBitsPerSecond:2000000});
+  const parca=[];
+  kayit.ondataavailable=e=>{ if(e.data&&e.data.size) parca.push(e.data); };
+  const bitti=new Promise(ok=>{ kayit.onstop=ok; });
+  kayit.start();
+  const t0=performance.now(), sure=YO_VIDEO_SURE*1000;
+  await new Promise(ok=>{
+    const adim=()=>{ const g=performance.now()-t0; kare((g%sure)/sure); if(g<sure) requestAnimationFrame(adim); else ok(); };
+    requestAnimationFrame(adim);
+  });
+  kayit.stop(); akis.getTracks().forEach(tr=>tr.stop());
+  await bitti;
+  const blob=new Blob(parca,{type:tur.split(';')[0]});
+  return blob.size?blob:null;
+}
+// İki dokunuş: 1) hazırla (video ~5 sn sürer) 2) paylaş. Tarayıcılar paylaş
+// menüsünü yalnız taze bir dokunuşla açıyor; 5 sn kayıttan sonra ilk
+// dokunuşun izni dolmuş olur, o yüzden paylaşım ikinci dokunuşta.
+let yoHazirDosya=null;
+async function yoResimPaylas(){
+  if(!yoDurum) return;
+  const b=document.getElementById('yoResimBtn');
+  if(yoHazirDosya){ return yoDosyaGonder(yoHazirDosya); }
+  if(b){ b.textContent='⏳ Hazırlanıyor…'; b.disabled=true; }
+  try{
+    const ad=(db.users&&db.users[me]&&db.users[me].displayName)||'';
+    let blob=null, uzanti='png';
+    try{ blob=await yoVideoCiz(yoDurum.kartlar,yoDurum.yil,ad); }catch(e){ console.warn('video',e); blob=null; }
+    if(blob){ uzanti=blob.type.indexOf('mp4')>-1?'mp4':'webm'; }
+    else{ blob=await yoResimCiz(yoDurum.kartlar,yoDurum.yil,ad); }
+    if(!blob) throw new Error('dosya yok');
+    yoHazirDosya=new File([blob],`okuma-yolculugu-${yoDurum.yil}.${uzanti}`,{type:blob.type||'image/png'});
+    if(b&&b.isConnected){ b.textContent='📤 Paylaş'; b.disabled=false; b.classList.remove('yo-pop'); void b.offsetWidth; b.classList.add('yo-pop'); }
+  }catch(e){
+    console.warn('yoResimPaylas',e);
+    if(typeof notify==='function') notify('⚠️','Paylaşım dosyası hazırlanamadı.');
+    if(b&&b.isConnected){ b.textContent='📤 Dışarıda paylaş'; b.disabled=false; }
+  }
+}
+async function yoDosyaGonder(dosya){
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[dosya]})){
+      await navigator.share({files:[dosya],title:`${yoDurum?yoDurum.yil:''} Okuma Yolculuğum`});
+      return;
+    }
+  }catch(e){ if(e&&e.name==='AbortError') return; console.warn('share',e); }
+  const a=document.createElement('a'); a.href=URL.createObjectURL(dosya); a.download=dosya.name;
+  document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },2000);
+}
+
 // Düğmelerde akıştaki tepki düğmeleriyle aynı "pop" (dokunuş hissedilsin).
 document.addEventListener('click',ev=>{
   const b=ev.target.closest&&ev.target.closest('#yoKatman button');
@@ -304,7 +502,7 @@ function yoBastan(){ if(!yoDurum) return; yoDurum.i=-1; yoGit(1); }
 
 function yoKapat(){
   if(yoDurum&&yoDurum.ses){ try{ yoDurum.ses.pause(); }catch(e){} }
-  yoDurum=null;
+  yoDurum=null; yoHazirDosya=null;
   const k=document.getElementById('yoKatman'); if(k) k.remove();
 }
 document.addEventListener('keydown',ev=>{
