@@ -85,7 +85,8 @@ function yoKartlar(yil){
     kartlar.push({ikon:'🏅', ust:'Bu yıl kazandığın', sayi:rozetler.length, birim:'rozet',
       ek: rozetler.slice(-5).map(r=>r.icon||'🏅').join(' ')});
   }
-  const oykuler=((db.stories&&db.stories[me])||[]).filter(s=>s.status==='read'&&s.tur!=='yazi'&&yoTsYil(s.addedAt)===yil);
+  // Okunma tarihi (readDate) — ekleme tarihi DEĞİL. Tarihsiz/"geçmişte okudum" sayılmaz.
+  const oykuler=((db.stories&&db.stories[me])||[]).filter(s=>s.status==='read'&&s.tur!=='yazi'&&!s.retroactive&&String(s.readDate||'').substring(0,4)===String(yil));
   if(oykuler.length){
     kartlar.push({ikon:'📖', ust:'Kısa Okumalarım', sayi:oykuler.length, birim:'öykü okudun'});
   }
