@@ -9931,7 +9931,26 @@ function okumaIlerlemeKutusu(b){
      Gökşin: "bir kitaba ilk başladığımda ne kadar ilerlediğimi,
      son yarıya geçtiğimde kalan sayfa sayısını görmeyi seviyorum."
      Yani bu kitaptan kitaba değişen bir tercih, genel bir ayar değil. */
-  return `<div class="reading-progress-box" style="cursor:pointer" onclick="kalanSayfaCevir(${b.id},this,event)" title="Yüzde / kalan sayfa"><div class="reading-progress-wrap"><div class="reading-progress-fill" style="width:${pct}%"></div></div><div class="reading-progress-text" data-normal="${_normal}" data-kalan="${_kalan}">${b.sayfaModu==='kalan'?_kalan:_normal}</div></div>`;
+  return `<div class="reading-progress-box" style="cursor:pointer" onclick="kalanSayfaCevir(${b.id},this,event)" title="Yüzde / kalan sayfa"><div class="reading-progress-wrap"><div class="reading-progress-fill" style="width:${pct}%"></div></div><div class="reading-progress-text" data-normal="${_normal}" data-kalan="${_kalan}">${b.sayfaModu==='kalan'?_kalan:_normal}</div></div>${okumaTahmini(b)}`;
+}
+/* "Bu gidişle ~N günde biter" (13.12, Gökşin bir kitap uygulaması reklamında gördü).
+   Hız = başlangıçtan bu yana ilerleme ÷ geçen gün. Yalnız ekranda hesaplanır, hiçbir şey yazılmaz.
+   Başlangıç tarihi yoksa / yalnız yılsa / 2 günden azsa / ara verilmişse görünmez. */
+function okumaTahmini(b){
+  if(!b||b.readingStatus==='paused') return '';
+  const iso=normalizeDate(b.startDate||'');
+  if(!iso||!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return '';
+  const [y,m,d]=iso.split('-').map(Number);
+  const bugun=new Date(); bugun.setHours(0,0,0,0);
+  const gun=Math.floor((bugun-new Date(y,m-1,d))/86400000);
+  if(gun<2) return '';
+  const sesli=sesliSureli(b);
+  const yapilan=sesli?(b.kalinanDk||0):(b.currentPage||0);
+  const toplam=sesli?(b.sureDk||0):(b.pages||0);
+  if(yapilan<=0||!toplam||yapilan>=toplam) return '';
+  const kalanGun=Math.ceil((toplam-yapilan)/(yapilan/gun));
+  if(kalanGun>365) return '';
+  return `<div class="reading-progress-text" style="opacity:.75;margin-top:.15rem">📅 Bu gidişle ~${kalanGun} günde biter</div>`;
 }
 // raf görünümünde rafın altına: her kitap için ad + ilerleme (sırtlara sayı sığmıyor)
 function kitapRafSerit(liste){
