@@ -138,9 +138,18 @@ function yoBannerKapat(e,yil){
 // ── Sunum ─────────────────────────────────────────────────────────────
 let yoDurum=null;  // {kartlar, i, ses, sessiz}
 
-function yoAc(){
-  const yil=yoYil()||new Date().getFullYear();
-  const kartlar=yoKartlar(yil);
+// sahip verilmezse: kendi özetim (canlı hesap). Verilirse: akışta paylaşılmış,
+// donmuş kartlar (paylaşıldığı anki hâli) — başkası da izleyebilir.
+function yoAc(sahip,yilParam){
+  let yil, kartlar;
+  if(sahip){
+    const kayit=(((db.users||{})[sahip]||{}).yilOzeti||{})[yilParam];
+    if(!kayit||!Array.isArray(kayit.kartlar)) return;
+    yil=+yilParam; kartlar=kayit.kartlar;
+  }else{
+    yil=yoYil()||new Date().getFullYear();
+    kartlar=yoKartlar(yil);
+  }
   if(!kartlar.length) return;
   yoKapat();
   const kat=document.createElement('div');
@@ -160,7 +169,7 @@ function yoAc(){
   const sessiz=localStorage.getItem('yo-sessiz')==='1';
   const ses=new Audio(YO_MUZIK);
   ses.loop=true; ses.volume=0;
-  yoDurum={kartlar, i:-1, ses, sessiz};
+  yoDurum={kartlar, i:-1, ses, sessiz, yil, kendim:!sahip||sahip===me, izlenen:!!sahip};
   yoSesDugmesi();
   if(!sessiz) yoSesBaslat();
   yoGit(1);
@@ -213,6 +222,7 @@ function yoKartCiz(yon){
     ${k.alt?`<div class="yo-alt">${e(k.alt)}</div>`:''}
     ${k.ek?`<div class="yo-ek">${e(k.ek)}</div>`:''}
     ${k.son?`<div class="yo-son-dugmeler">
+        ${yoDurum.kendim&&!yoDurum.izlenen?yoPaylasDugmesi(yoDurum.yil):''}
         <button onclick="yoBastan()">↺ Baştan izle</button>
         <button onclick="yoKapat()">Kapat</button>
       </div>`:''}
@@ -224,6 +234,57 @@ function yoKartCiz(yon){
     requestAnimationFrame(adim);
     setTimeout(()=>{ if(sayiEl.isConnected) sayiEl.textContent=hedef.toLocaleString('tr-TR'); },sure+150);
   }
+}
+
+// ── Akışta paylaş (ADIM 2) ────────────────────────────────────────────
+// Kayıt: users/<ben>/yilOzeti/<yıl> = {ts, kartlar}. Kartlar paylaşıldığı anki
+// hâliyle DONDURULUR; sonradan kitap eklenince akıştaki kart değişmez.
+// users düğümü zaten kişisel yazılıyor (KISISEL_AA_DUGUMLERI) → yeni aa-v4
+// düğümü YOK, "dört yer" kuralına dokunmuyor.
+function yoPaylasildiMi(yil){ return !!((((db.users||{})[me]||{}).yilOzeti||{})[yil]); }
+function yoPaylasDugmesi(yil){
+  return yoPaylasildiMi(yil)
+    ? `<button disabled style="opacity:.6;cursor:default">✓ Akışta paylaşıldı</button>`
+    : `<button id="yoPaylasBtn" onclick="yoAkistaPaylas(${yil})">📣 Akışta paylaş</button>`;
+}
+function yoAkistaPaylas(yil){
+  if(!me||!db.users||!db.users[me]) return;
+  const temiz=yoKartlar(yil).map(k=>{
+    const o={}; ['ikon','ust','sayi','birim','baslik','alt','ek','son'].forEach(a=>{ if(k[a]!=null&&k[a]!=='') o[a]=k[a]; });
+    return o;
+  });
+  if(!temiz.length) return;
+  const u=db.users[me];
+  u.yilOzeti=Object.assign({}, u.yilOzeti||{}, {[yil]:{ts:Date.now(), kartlar:temiz}});
+  saveDb();
+  if(typeof renderFeed==='function') try{ renderFeed(); }catch(e){}
+  const b=document.getElementById('yoPaylasBtn');
+  if(b){ b.outerHTML=`<button disabled style="opacity:.6;cursor:default">✓ Akışta paylaşıldı</button>`; }
+}
+function yoAkistanKaldir(yil){
+  const u=db.users&&db.users[me];
+  if(!u||!u.yilOzeti||!u.yilOzeti[yil]) return;
+  const yeni=Object.assign({},u.yilOzeti); delete yeni[yil];
+  if(Object.keys(yeni).length) u.yilOzeti=yeni; else delete u.yilOzeti;
+}
+// Akış kartının gövdesi (feed.js çağırır).
+function yoAkisKartiHtml(card){
+  const e=s=>(typeof escapeHtml==='function'?escapeHtml(String(s)):String(s));
+  const kartlar=card.kartlar||[];
+  const son=kartlar.find(k=>k.son);
+  const ozet=kartlar.filter(k=>!k.son).slice(0,4).map(k=>`<div class="yo-mini">
+      <span class="yo-mini-ikon">${k.ikon||''}</span>
+      <span class="yo-mini-deger">${e(k.sayi!=null?`${k.sayi} ${k.birim||''}`:(k.baslik||''))}</span>
+      <span class="yo-mini-ust">${e(k.ust||'')}</span>
+    </div>`).join('');
+  const sil=card.u===me?`<div class="feed-del-wrap"><button class="feed-del-x" onclick="startFeedEventDelete(this,'yil_ozeti','${card.yil}')" title="Akıştan kaldır">✕</button></div>`:'';
+  return `${sil}
+    <div style="font-family:'Crimson Pro',serif;font-size:.93rem;color:var(--ink);line-height:1.5">
+      ✨ <strong>${e(card.userName)}</strong>, ${card.yil} okuma yolculuğunu paylaştı.
+    </div>
+    <div class="yo-mini-izgara">${ozet}</div>
+    ${son?`<div style="font-family:'Crimson Pro',serif;font-size:.9rem;margin-top:.4rem">${son.ikon||''} <strong>${e(son.baslik||'')}</strong> <span style="opacity:.7;font-style:italic">${e(son.alt||'')}</span></div>`:''}
+    <div onclick="yoAc('${card.u}','${card.yil}')" style="font-family:'Space Mono',monospace;font-size:.62rem;color:var(--gold);margin-top:.5rem;cursor:pointer">▶ sunumu izle</div>`;
 }
 
 function yoBastan(){ if(!yoDurum) return; yoDurum.i=-1; yoGit(1); }
@@ -270,6 +331,11 @@ document.addEventListener('keydown',ev=>{
 .yo-son-dugmeler{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.8rem;}
 .yo-son-dugmeler button{font-family:'Space Mono',monospace;font-size:.75rem;padding:.6rem 1rem;border-radius:20px;border:1px solid var(--gold,#c9a227);background:#c9a2271a;color:var(--parchment,#f5edd6);cursor:pointer;}
 .yo-banner{border-color:var(--gold,#c9a227);}
+.yo-mini-izgara{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;margin-top:.55rem;}
+.yo-mini{background:rgba(201,162,39,.08);border:1px solid rgba(201,162,39,.25);border-radius:6px;padding:.4rem .5rem;display:flex;flex-direction:column;line-height:1.25;}
+.yo-mini-ikon{font-size:1.1rem;}
+.yo-mini-deger{font-family:'Playfair Display',serif;font-weight:700;font-size:.85rem;color:var(--ink);overflow-wrap:anywhere;}
+.yo-mini-ust{font-family:'Space Mono',monospace;font-size:.55rem;opacity:.6;text-transform:uppercase;letter-spacing:.05em;}
 `;
   document.head.appendChild(st);
 })();

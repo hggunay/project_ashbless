@@ -180,6 +180,17 @@ function getFeedCards(){
         ts:ev.ts||0, reactions:ev.reactions||{},
       });
     });
+    /* Yıl özeti (2026-12-12): kullanıcı sunumun sonunda "Akışta paylaş" derse
+       users/<kişi>/yilOzeti/<yıl> yazılır; ✕ ile silinir. Bkz. yil-ozeti.js */
+    const yilOzeti=(user&&user.yilOzeti)||{};
+    Object.keys(yilOzeti).forEach(yil=>{
+      const k=yilOzeti[yil];
+      if(!k||!k.ts||!Array.isArray(k.kartlar)) return;
+      cards.push({
+        type:'yil_ozeti', u, userName:user.displayName, userAvatar:user.avatar||'📚',
+        yil, kartlar:k.kartlar, ts:k.ts, reactions:{},
+      });
+    });
     const readingEvs=(db.readingEvents&&db.readingEvents[u])||[];
     readingEvs.forEach(ev=>{
       // "finished" olayı zaten karşılığı olan "started" kartına gömülüyor (aşağıda) —
@@ -573,6 +584,8 @@ ${(()=>{
         ?`oyunrekor_${card.u}_${card.oyunId}_${card.ts}`
         :card.type==='oyku_kesif'
         ?`oykukesif_${card.u}_${card.oykuId}`
+        :card.type==='yil_ozeti'
+        ?`yilozeti_${card.u}_${card.yil}`
         :card.type==='streak_milestone'
           ?`streakm_${card.u}_${card.months}_${card.ts}`
           :card.type==='quote'
@@ -580,8 +593,8 @@ ${(()=>{
             :card.type==='reading_event'
               ?`readingev_${card.u}_${card.readingEventId}`
               :`review_${card.u}_${card.bookId}`;
-    const typeBadgeClass=card.type==='review'?'journal-type-review':card.type==='story'?'journal-type-story':card.type==='badge'?'journal-type-series':(card.type==='series_event'||card.type==='country_event'||card.type==='realm_event'||card.type==='oyun_rekor'||card.type==='oyku_kesif'||card.type==='streak_milestone'||card.type==='reading_event')?'journal-type-series':'journal-type-quote';
-const typeBadgeLabel=card.type==='review'?'📖 değerlendirme':card.type==='story'?(card.tur==='yazi'?'📰 yazı':'📖 öykü'):card.type==='badge'?'🏅 rozet':card.type==='series_event'?'📚 seri':card.type==='country_event'?'🌍 yeni ülke':card.type==='realm_event'?'🗺️ yeni diyar':card.type==='oyun_rekor'?'🎮 oyun rekoru':card.type==='oyku_kesif'?'📜 buluntu metin':card.type==='streak_milestone'?'🔥 seri':card.type==='reading_event'?(card.eventType==='started'?'📜 yolculuk':'📖 okuma'):' 💬 alıntı';
+    const typeBadgeClass=card.type==='review'?'journal-type-review':card.type==='story'?'journal-type-story':card.type==='badge'?'journal-type-series':(card.type==='series_event'||card.type==='country_event'||card.type==='realm_event'||card.type==='oyun_rekor'||card.type==='oyku_kesif'||card.type==='streak_milestone'||card.type==='reading_event'||card.type==='yil_ozeti')?'journal-type-series':'journal-type-quote';
+const typeBadgeLabel=card.type==='review'?'📖 değerlendirme':card.type==='story'?(card.tur==='yazi'?'📰 yazı':'📖 öykü'):card.type==='badge'?'🏅 rozet':card.type==='series_event'?'📚 seri':card.type==='country_event'?'🌍 yeni ülke':card.type==='realm_event'?'🗺️ yeni diyar':card.type==='oyun_rekor'?'🎮 oyun rekoru':card.type==='oyku_kesif'?'📜 buluntu metin':card.type==='streak_milestone'?'🔥 seri':card.type==='yil_ozeti'?'✨ yıl özeti':card.type==='reading_event'?(card.eventType==='started'?'📜 yolculuk':'📖 okuma'):' 💬 alıntı';
     const headerBook=card.type==='country_event'
       ?`<span class="journal-entry-book">${escapeHtml(card.country)||'—'}</span>`
       :card.type==='realm_event'
@@ -590,6 +603,8 @@ const typeBadgeLabel=card.type==='review'?'📖 değerlendirme':card.type==='sto
       ?`<span class="journal-entry-book">${escapeHtml(card.oyunAd)||'—'}</span>`
       :card.type==='oyku_kesif'
       ?`<span class="journal-entry-book">Buluntu Metinler</span>`
+      :card.type==='yil_ozeti'
+      ?`<span class="journal-entry-book">${card.yil} Okuma Yolculuğu</span>`
       :card.type==='badge'
       ?`<span class="journal-entry-book">—</span>`
       :`<span class="journal-entry-book" onclick="${card.type==='story'?`openStoryDetail('${card.u}',${card.storyId})`:`openBookFromFeed('${card.u}',${card.bookId})`}">${escapeHtml(card.bookTitle)||'—'}</span>`;
@@ -691,7 +706,7 @@ const typeBadgeLabel=card.type==='review'?'📖 değerlendirme':card.type==='sto
             <span style="font-size:.8rem;color:var(--gold)">${card.badge}</span>
           </div>
         </div>
-      `:card.type==='badge'?`
+      `:card.type==='yil_ozeti'?(typeof yoAkisKartiHtml==='function'?yoAkisKartiHtml(card):''):card.type==='badge'?`
         ${card.u===me?`<div class="feed-del-wrap"><button class="feed-del-x" onclick="startFeedEventDelete(this,'badge','${card.eventId}')" title="Sil">✕</button></div>`:''}
         <div class="badge-feed-card tier-${card.tier}" style="font-family:'Crimson Pro',serif;font-size:.93rem;color:var(--ink);line-height:1.5;display:flex;align-items:center;gap:.75rem">
           <span style="font-size:2rem">${card.icon}</span>
@@ -920,6 +935,7 @@ function feedCardKey(card){
     // Kimlik artık veri anahtarı olduğu için düzeltildi.
     case 'streak_milestone': return `sm_${card.u}_${card.months}_${card.ts}`;
     case 'reading_event':    return `readingev_${card.u}_${card.readingEventId}`;
+    case 'yil_ozeti':        return `yilozeti_${card.u}_${card.yil}`;
     case 'quote':            return `quote_${card.u}_${card.bookId}_${card.quoteIdx}`;
     default:                 return `review_${card.u}_${card.bookId}`;
   }
@@ -1113,6 +1129,8 @@ function confirmFeedEventDelete(btnEl,cardType,eventId){
         }
       }
     }
+  } else if(cardType==='yil_ozeti'){
+    if(typeof yoAkistanKaldir==='function') yoAkistanKaldir(eventId);
   } else if(cardType==='streak_milestone'){
     if(db.streakEvents&&db.streakEvents[me]){
       const idx=db.streakEvents[me].findIndex(e=>`sm_${me}_${e.months}_${e.ts}`===eventId);
