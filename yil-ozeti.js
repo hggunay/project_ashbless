@@ -5,7 +5,7 @@
 // Canlı veriye YAZMAZ (adım 1) — yalnız db'den okur.
 
 // Boşsa herkese açık; doluysa yalnız bu hesaplar görür (deneme dönemi).
-const YO_TEST_HESAPLARI = ['hggunay'];
+const YO_TEST_HESAPLARI = [];   // 12.12.2026 herkese açıldı (Gökşin)
 function yoAcikMi(){ return !YO_TEST_HESAPLARI.length || YO_TEST_HESAPLARI.includes(me); }
 
 const YO_MUZIK = 'magnus/muzik/Sunlight_on_the_Shelves.mp3';
