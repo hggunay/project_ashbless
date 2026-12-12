@@ -1269,8 +1269,8 @@ try{
         <div id="addFormFields">
           <!-- Başlama tarihi: okuyorum + yarım -->
           <div class="input-grid" id="addFields-dates" style="margin-bottom:.75rem">
-            <div class="field-group" id="addField-startDate"><span class="field-label">📅 Başlama Tarihi</span><input class="book-input" id="bookStartDate" type="text" placeholder="gg.aa.yyyy"/></div>
-            <div class="field-group" id="addField-endDate"><span class="field-label">✅ Bitiş Tarihi</span><input class="book-input" id="bookEndDate" type="text" placeholder="gg.aa.yyyy"/></div>
+            <div class="field-group" id="addField-startDate"><span class="field-label">📅 Başlama Tarihi</span><input class="book-input" id="bookStartDate" type="text" inputmode="numeric" data-tarih placeholder="gg.aa.yyyy"/></div>
+            <div class="field-group" id="addField-endDate"><span class="field-label">✅ Bitiş Tarihi</span><input class="book-input" id="bookEndDate" type="text" inputmode="numeric" data-tarih placeholder="gg.aa.yyyy"/></div>
           </div>
           <!-- Seri + yayınevi -->
           <div class="input-grid" id="addFields-extra" style="margin-bottom:.75rem">
@@ -1564,7 +1564,7 @@ try{
             <div class="input-grid" style="margin-bottom:.75rem">
               <div class="field-group" style="grid-column:1/-1">
                 <span class="field-label">📅 Okuma Tarihi <span style="opacity:.5;font-weight:400">(YYYY-AA-GG veya sadece YYYY)</span></span>
-                <input class="book-input" id="storyDate" type="text" placeholder="örn: 2024-03-15 veya 2024"/>
+                <input class="book-input" id="storyDate" type="text" inputmode="numeric" data-tarih placeholder="gg.aa.yyyy veya yyyy"/>
                 <label style="display:flex;align-items:center;gap:.35rem;margin-top:.4rem;font-size:.8rem;opacity:.75;cursor:pointer">
                   <input type="checkbox" id="storyRetroactive" style="margin:0"/> Bunu geçmişte okudum (rozet sayımına dahil etme)
                 </label>
@@ -6075,9 +6075,9 @@ function oncekiOkumaHtml(book,isMe){
       return `<div style="padding:.35rem 0">
         <span class="detail-field-label" style="display:inline">${etiketler[i][0]}:</span>
         <div style="display:flex;gap:.35rem;align-items:center;flex-wrap:wrap;margin-top:.25rem">
-          <input id="okBas-${book.id}" style="${kutu}" placeholder="gg.aa.yyyy" value="${g(o.startDate)}">
+          <input id="okBas-${book.id}" inputmode="numeric" data-tarih style="${kutu}" placeholder="gg.aa.yyyy" value="${g(o.startDate)}">
           <span>→</span>
-          <input id="okBit-${book.id}" style="${kutu}" placeholder="gg.aa.yyyy veya yyyy" value="${o.endDate?g(o.endDate):(o.yearOnly||'')}">
+          <input id="okBit-${book.id}" inputmode="numeric" data-tarih style="${kutu}" placeholder="gg.aa.yyyy veya yyyy" value="${o.endDate?g(o.endDate):(o.yearOnly||'')}">
           <button class="btn btn-sm" style="background:rgba(74,103,65,.2);color:var(--moss);border:1px solid rgba(74,103,65,.4)" onclick="okumaDuzenleKaydet(${book.id},${i})">Kaydet</button>
           <button class="btn btn-sm" style="background:transparent;color:var(--rust);border:1px solid rgba(201,162,39,.3)" onclick="okumaDuzenleVazgec(${book.id})">Vazgeç</button>
         </div>
@@ -6171,6 +6171,32 @@ function normalizeDate(s){
   if(m) return tarih(m[1],m[2],1);
   return null;
 }
+
+/* Tarih gösterimi + otomatik nokta (2026-12-12, Gökşin: "elim hep gg.aa.yyyy
+   yazıyor, şu anda ne yazsam kabul ediyor"). Kayıt biçimi her yerde YYYY-MM-DD
+   (yalnız yıl ise "2024"); ekranda hep gg.aa.yyyy. */
+function tarihGoster(d){
+  if(!d) return '';
+  const s=String(d).trim();
+  if(/^\d{4}$/.test(s)) return s;
+  const n=normalizeDate(s);
+  return n?n.split('-').reverse().join('.'):s;
+}
+// data-tarih işaretli kutularda: yalnız rakam yazılırsa 5. rakamda gg.aa.yyyy'ye
+// çevrilir. 4 rakam = yıl, dokunulmaz. Kullanıcı kendi ayracını yazdıysa
+// ("4.12.2026", "16 Temmuz 2026") dokunulmaz — normalizeDate onları zaten tanır.
+// Silerken (Backspace) hiç karışmaz.
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(!el||!el.matches||!el.matches('input[data-tarih]')) return;
+  if(e.inputType&&e.inputType.indexOf('delete')===0) return;
+  const v=el.value;
+  if(!/^\d+$/.test(v)&&!/^\d{2}\.\d{0,2}$/.test(v)&&!/^\d{2}\.\d{2}\.\d*$/.test(v)) return;
+  const r=v.replace(/\D/g,'').slice(0,8);
+  if(r.length<5) return;
+  const yeni=r.slice(0,2)+'.'+r.slice(2,4)+'.'+r.slice(4);
+  if(yeni!==v){ el.value=yeni; try{el.setSelectionRange(yeni.length,yeni.length);}catch(_){} }
+});
 
 function bookMonth(b){
   const d=normalizeDate(b.endDate)||normalizeDate(b.month);
@@ -7254,7 +7280,7 @@ const unique=['Afganistan','Almanya','Amerika Birleşik Devletleri','Angola','Ar
   return`<div class="detail-field">
     <span class="detail-field-label">${label}</span>
     ${editable
-      ?`<input class="detail-input" type="${type==='date'?'text':type}" value="${display==='—'?'':display}" placeholder="${ph}" onchange="saveFieldTyped(${modalBookId},'${field}','${type}',this.value)"/>`
+      ?`<input class="detail-input" type="${type==='date'?'text':type}" ${type==='date'?'inputmode="numeric" data-tarih':''} value="${display==='—'?'':display}" placeholder="${ph}" onchange="saveFieldTyped(${modalBookId},'${field}','${type}',this.value)"/>`
       :`<span style="font-size:.9rem;color:var(--ink);padding:.2rem 0">${display}</span>`}
   </div>`;
 }
@@ -7963,11 +7989,12 @@ function addStory(){
   const link=document.getElementById('storyLink').value.trim()||null;
   const sourceBook=document.getElementById('storySourceBook').value.trim()||null;
   const rawDate=document.getElementById('storyDate').value.trim();
-  // Tarih: YYYY veya YYYY-MM-DD
+  // Tarih: yyyy ya da tanınan her biçim → YYYY-MM-DD (2026-12-12; eskiden olduğu gibi saklanıyordu)
   const onlyYear=/^\d{4}$/.test(rawDate);
-  const readDate=rawDate?(onlyYear?rawDate:rawDate):null;
+  const readDate=rawDate?(onlyYear?rawDate:normalizeDate(rawDate)):null;
   const readYearOnly=onlyYear?parseInt(rawDate):null;
   if(!title){notify('⚠️','Öykü başlığı boş olamaz.');return;}
+  if(rawDate&&!readDate){notify('⚠️','Tarih anlaşılamadı. gg.aa.yyyy ya da yalnız yıl yaz.');return;}
   if(!db.stories) db.stories={};
   if(!db.stories[me]) db.stories[me]=[];
   /* "zaten mevcut" (2026-09-17, Gökşin: "kitaplarımdaki modelin aynısını
@@ -8067,7 +8094,7 @@ function storyViewMode(ownerId, storyId){
   const isMe=ownerId===me;
   const esc=s=>(typeof escapeHtml==='function'?escapeHtml(s):s)||'';
   const srcMap={kitap:'📖 Kitap',ekitap:'📱 E-Kitap',sesli:'🎧 Sesli',web:'🌐 Web'};
-  const tarih=story.readDate?(story.readYearOnly?String(story.readDate):String(story.readDate).split('-').reverse().join('.')):'';
+  const tarih=story.readDate?tarihGoster(story.readDate):'';
   const bilgi=[['Kaynak kitap',esc(story.sourceBook)],['Okuma tarihi',tarih]].filter(([,v])=>v);
   const seriEtiketi=(typeof oykuSeriEtiketi==='function')?oykuSeriEtiketi(ownerId,storyId):'';
   const cipler=[story.tur==='yazi'?'📰 Yazı':'📖 Öykü',srcMap[story.source]||story.source,
@@ -8146,7 +8173,7 @@ function openStoryDetail(ownerId, storyId, duzenle){
         })()}
         <div class="detail-field" style="grid-column:1/-1">
           <span class="detail-field-label">📅 Okuma Tarihi <span style="opacity:.5;font-weight:400;text-transform:none;letter-spacing:0">(YYYY-AA-GG veya sadece YYYY)</span></span>
-          ${isMe?`<input class="detail-input" id="storyDateInput_${storyId}" value="${story.readDate||''}" placeholder="örn: 2024-03-15 veya 2024" onchange="saveStoryDate(${storyId},this.value)"/>`:`<span style="font-size:.9rem;color:var(--ink)">${story.readDate?(story.readYearOnly?story.readDate+' (yıl)':story.readDate):'—'}</span>`}
+          ${isMe?`<input class="detail-input" id="storyDateInput_${storyId}" inputmode="numeric" data-tarih value="${tarihGoster(story.readDate)}" placeholder="gg.aa.yyyy veya yyyy" onchange="saveStoryDate(${storyId},this.value)"/>`:`<span style="font-size:.9rem;color:var(--ink)">${story.readDate?(story.readYearOnly?story.readDate+' (yıl)':story.readDate):'—'}</span>`}
         </div>
       </div>
       <div style="margin-top:.5rem">
@@ -8218,9 +8245,12 @@ function openStoryDetail(ownerId, storyId, duzenle){
 function saveStoryDate(storyId, rawVal){
   const story=(db.stories[me]||[]).find(s=>s.id===storyId);
   if(!story) return;
-  const onlyYear=/^\d{4}$/.test(rawVal.trim());
-  story.readDate=rawVal.trim()||null;
-  story.readYearOnly=onlyYear?parseInt(rawVal.trim()):null;
+  const ham=rawVal.trim();
+  const onlyYear=/^\d{4}$/.test(ham);
+  const yeni=ham?(onlyYear?ham:normalizeDate(ham)):null;
+  if(ham&&!yeni){notify('⚠️','Tarih anlaşılamadı. gg.aa.yyyy ya da yalnız yıl yaz.');return;}
+  story.readDate=yeni;
+  story.readYearOnly=onlyYear?parseInt(ham):null;
   saveDb();renderStories();
 }
 
@@ -8235,7 +8265,7 @@ function saveStoryField(storyId, field, value){
     okunduTarihiVer(story);
     // Düzenleme ekranı açıksa tarih kutusu da hemen dolsun (yoksa kapatıp açınca görünüyordu)
     const tarihKutusu=document.getElementById('storyDateInput_'+storyId);
-    if(tarihKutusu&&!tarihKutusu.value) tarihKutusu.value=story.readDate||'';
+    if(tarihKutusu&&!tarihKutusu.value) tarihKutusu.value=tarihGoster(story.readDate);
   }
   saveDb();
   renderStories();
@@ -8436,7 +8466,7 @@ function oykuyuOkunduYap(storyId){
 
 function storyItemHtml(s, ownerId, srcMap){
   const stars=s.rating?'⭐'.repeat(Math.floor(s.rating))+(s.rating%1?'½':''):'';
-  const dateDisplay=s.readDate?(s.readYearOnly?s.readDate:s.readDate):'';
+  const dateDisplay=s.readDate?tarihGoster(s.readDate):'';
   return`<div class="story-item" onclick="openStoryDetail('${ownerId}',${s.id})">
     <div class="book-info">
       <span class="book-title-text">${s.title}</span>
