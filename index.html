@@ -4974,6 +4974,7 @@ function enterApp(){
   }catch(e){}
   showSpecialDayBanner();
   if(typeof yoBanner==='function') yoBanner();
+  oykuTarihleriniOnar();
   /* Algernon Günü (15-17 Eylül) — giriş yapıldıktan SONRA, günde bir kez.
      Özel gün şeridiyle çakışmıyor: şerit sayfanın içinde duran kapatılabilir
      kart, bu ise ortada beliren kısa bir kutlama. */
@@ -6181,6 +6182,25 @@ function tarihGoster(d){
   if(/^\d{4}$/.test(s)) return s;
   const n=normalizeDate(s);
   return n?n.split('-').reverse().join('.'):s;
+}
+// Bir kerelik onarım (2026-12-12, Gökşin onayladı): eskiden kısa okuma tarihi
+// yazıldığı gibi saklanıyordu ("25.09.2026"). Giriş yapan kişinin KENDİ
+// öykülerinde tanınan biçimleri YYYY-MM-DD'ye çevirir. Tarih değişmez, yalnız
+// yazılışı. Yalnız yıl ("2024") ve tanınmayan metne dokunmaz. Kendiliğinden
+// sönümlenir: düzeltilecek kayıt kalmayınca hiçbir şey yazmaz.
+function oykuTarihleriniOnar(){
+  try{
+    const liste=(db.stories&&db.stories[me])||[];
+    let degisti=0;
+    liste.forEach(s=>{
+      const r=s&&s.readDate; if(!r) return;
+      const t=String(r).trim();
+      if(/^\d{4}(-\d{2}-\d{2})?$/.test(t)) return;
+      const n=normalizeDate(t);
+      if(n){ s.readDate=n; degisti++; }
+    });
+    if(degisti){ console.log('🗓️ öykü tarihi onarıldı:',degisti); saveDb(); }
+  }catch(e){ console.warn('oykuTarihleriniOnar',e); }
 }
 // data-tarih işaretli kutularda: yalnız rakam yazılırsa 5. rakamda gg.aa.yyyy'ye
 // çevrilir. 4 rakam = yıl, dokunulmaz. Kullanıcı kendi ayracını yazdıysa
