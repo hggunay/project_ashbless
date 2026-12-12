@@ -1166,6 +1166,7 @@ try{
     </div>
   </div>
   <div class="app">
+    <div id="yoBannerWrap"></div>
     <div id="specialDayBannerWrap"></div>
     <!-- G9: hesabını taşımamış üyeye kalıcı yönlendirme. Kurallar yayınlandıktan
          sonra taşınmamış biri kaydedemez; bunu hata şeritlerinden öğrenmesin diye
@@ -2298,6 +2299,7 @@ try{
      Yeni oyun eklerken yalnızca oyun-listesi.js'e satır eklenir. -->
 <script src="oyunlar/oyun-listesi.js?s=20261001a"></script>
 <script src="oyunlar.js?s=20261206a"></script>
+<script src="yil-ozeti.js?s=20261212a"></script>
 
 <script>
 // ══════════════════════════════════════════════════════════════
@@ -4876,6 +4878,7 @@ function closeSpecialDayBanner(e,idx){
   if(!closedIds.includes(idx)) closedIds.push(idx);
   try{localStorage.setItem(todayKey,JSON.stringify(closedIds));}catch(e){}
   showSpecialDayBanner();
+  if(typeof yoBanner==='function') yoBanner();
 }
 
 /* ═══ ALOHOMORA — GİRİŞ EKRANI ORTADAN AÇILIYOR (2026-09-04) ══════════════════
@@ -4970,6 +4973,7 @@ function enterApp(){
     checkStreakMilestone(_fullBooks, _csCurStreak);
   }catch(e){}
   showSpecialDayBanner();
+  if(typeof yoBanner==='function') yoBanner();
   /* Algernon Günü (15-17 Eylül) — giriş yapıldıktan SONRA, günde bir kez.
      Özel gün şeridiyle çakışmıyor: şerit sayfanın içinde duran kapatılabilir
      kart, bu ise ortada beliren kısa bir kutlama. */
