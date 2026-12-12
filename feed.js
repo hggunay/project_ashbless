@@ -428,8 +428,9 @@ function renderFeed(append=false){
       /* Oyun kartları kitap kaydına bağlı değil → kimliğe göre tepki.
          ⚠️ 2026-09-23'e kadar oyun_rekor aşağıdaki kitap dalına düşüyordu;
          toggleCardReaction kitap bulamayıp sessizce çıkıyordu — tepki çalışmıyordu. */
-      if(card.type==='oyun_rekor'||card.type==='oyku_kesif'){
-        const etiket=card.type==='oyku_kesif'?(card.bookTitle||'buluntu metin'):(card.oyunAd||'oyun');
+      /* yil_ozeti de buraya (12.12): önce kitap dalına düşüyordu, beğeni çalışmıyordu. */
+      if(card.type==='oyun_rekor'||card.type==='oyku_kesif'||card.type==='yil_ozeti'){
+        const etiket=card.type==='yil_ozeti'?`${card.yil} okuma yolculuğu`:card.type==='oyku_kesif'?(card.bookTitle||'buluntu metin'):(card.oyunAd||'oyun');
         const etEsc=String(etiket).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;');
         const ctx=thumbCtx?thumbCtx('toggleKimlikReaction',`'${cardKey}','${card.u}','${etEsc}'`):'';
         return`<button class="journal-reaction-btn ${active}" data-cardkey="${cardKey}" data-r="${rEsc}"${ctx} onclick="toggleKimlikReaction('${cardKey}','${card.u}','${etEsc}','${rEsc}',this)">
