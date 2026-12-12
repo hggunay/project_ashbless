@@ -162,7 +162,12 @@ function yoAc(sahip,yilParam){
     <div class="yo-ipucu">dokun →</div>`;
   kat.addEventListener('click',ev=>{
     // sol üçte bir = geri, gerisi = ileri
-    if(ev.target.closest('.yo-son-dugmeler')) return;
+    // Düğmeye dokunuş sayfa çevirmesin. target.closest YETMEZ: paylaş düğmesi
+    // tıklamada değiştiriliyordu, olay katmana ulaştığında düğme sayfadan
+    // kopmuş oluyor ve closest boş dönüyordu → sayfa geri gidiyordu (Gökşin, 12.12).
+    // composedPath tıklama ANINDAKİ yolu verir.
+    const yol=ev.composedPath?ev.composedPath():[ev.target];
+    if(yol.some(n=>n&&(n.tagName==='BUTTON'||(n.classList&&n.classList.contains('yo-son-dugmeler'))))) return;
     if(ev.clientX < window.innerWidth/3) yoGit(-1); else yoGit(1);
   });
   document.body.appendChild(kat);
@@ -259,7 +264,7 @@ function yoAkistaPaylas(yil){
   saveDb();
   if(typeof renderFeed==='function') try{ renderFeed(); }catch(e){}
   const b=document.getElementById('yoPaylasBtn');
-  if(b){ b.outerHTML=`<button disabled style="opacity:.6;cursor:default">✓ Akışta paylaşıldı</button>`; }
+  if(b){ b.textContent='✓ Akışta paylaşıldı'; b.disabled=true; b.style.cursor='default'; b.style.opacity='.75'; }
 }
 function yoAkistanKaldir(yil){
   const u=db.users&&db.users[me];
@@ -286,6 +291,14 @@ function yoAkisKartiHtml(card){
     ${son?`<div style="font-family:'Crimson Pro',serif;font-size:.9rem;margin-top:.4rem">${son.ikon||''} <strong>${e(son.baslik||'')}</strong> <span style="opacity:.7;font-style:italic">${e(son.alt||'')}</span></div>`:''}
     <div onclick="yoAc('${card.u}','${card.yil}')" style="font-family:'Space Mono',monospace;font-size:.62rem;color:var(--gold);margin-top:.5rem;cursor:pointer">▶ sunumu izle</div>`;
 }
+
+// Düğmelerde akıştaki tepki düğmeleriyle aynı "pop" (dokunuş hissedilsin).
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest&&ev.target.closest('#yoKatman button');
+  if(!b) return;
+  b.classList.remove('yo-pop'); void b.offsetWidth; b.classList.add('yo-pop');
+  b.addEventListener('animationend',()=>b.classList.remove('yo-pop'),{once:true});
+},true);
 
 function yoBastan(){ if(!yoDurum) return; yoDurum.i=-1; yoGit(1); }
 
@@ -331,6 +344,8 @@ document.addEventListener('keydown',ev=>{
 .yo-son-dugmeler{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.8rem;}
 .yo-son-dugmeler button{font-family:'Space Mono',monospace;font-size:.75rem;padding:.6rem 1rem;border-radius:20px;border:1px solid var(--gold,#c9a227);background:#c9a2271a;color:var(--parchment,#f5edd6);cursor:pointer;}
 .yo-banner{border-color:var(--gold,#c9a227);}
+@keyframes yoPop{0%{transform:scale(1)}35%{transform:scale(1.28)}60%{transform:scale(.94)}100%{transform:scale(1)}}
+#yoKatman button.yo-pop{animation:yoPop .38s cubic-bezier(.34,1.56,.64,1);}
 .yo-mini-izgara{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;margin-top:.55rem;}
 .yo-mini{background:rgba(201,162,39,.08);border:1px solid rgba(201,162,39,.25);border-radius:6px;padding:.4rem .5rem;display:flex;flex-direction:column;line-height:1.25;}
 .yo-mini-ikon{font-size:1.1rem;}
