@@ -480,13 +480,26 @@ async function yoResimPaylas(){
     if(b&&b.isConnected){ b.textContent='📤 Dışarıda paylaş'; b.disabled=false; }
   }
 }
+async function yoBaglantiKopyala(){
+  const yil=yoDurum?yoDurum.yil:'';
+  const metin=`✨ ${yil} okuma yolculuğum
+Sen de kendi rafını kur 📚
+${YO_SITE}`;
+  try{ await navigator.clipboard.writeText(metin); }catch(e){ return false; }
+  const kutu=document.querySelector('#yoKatman .yo-son-dugmeler');
+  if(kutu&&!kutu.querySelector('.yo-pano')){
+    kutu.insertAdjacentHTML('afterend','<div class="yo-pano">📋 Açıklama ve bağlantı kopyalandı.<br>Paylaşırken açıklama alanına yapıştırabilirsin.</div>');
+  }
+  return true;
+}
 async function yoDosyaGonder(dosya){
+  await yoBaglantiKopyala();
   try{
     if(navigator.canShare&&navigator.canShare({files:[dosya]})){
-      // Alan kişi karekodla uğraşmasın: mesaja adres de girer (WhatsApp videonun altına yazar).
-      const yil=yoDurum?yoDurum.yil:'';
-      await navigator.share({files:[dosya],title:`${yil} Okuma Yolculuğum`,
-        text:`✨ ${yil} okuma yolculuğum · ${YO_SITE}`});
+      // ⚠️ share'e `text` EKLEME (12.12): dosya + yazı birlikte gidince WhatsApp
+      // "dosya biçimi desteklenmiyor" dedi. Yazı yerine panoya kopyalanıyor
+      // (yoBaglantiKopyala), kullanıcı açıklama alanına yapıştırıyor.
+      await navigator.share({files:[dosya]});
       return;
     }
   }catch(e){ if(e&&e.name==='AbortError') return; console.warn('share',e); }
@@ -546,6 +559,7 @@ document.addEventListener('keydown',ev=>{
 .yo-son-dugmeler{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.8rem;}
 .yo-son-dugmeler button{font-family:'Space Mono',monospace;font-size:.75rem;padding:.6rem 1rem;border-radius:20px;border:1px solid var(--gold,#c9a227);background:#c9a2271a;color:var(--parchment,#f5edd6);cursor:pointer;}
 .yo-banner{border-color:var(--gold,#c9a227);}
+.yo-pano{font-family:'Crimson Pro',serif;font-style:italic;font-size:.95rem;opacity:.75;margin-top:.9rem;line-height:1.35;}
 @keyframes yoPop{0%{transform:scale(1)}35%{transform:scale(1.28)}60%{transform:scale(.94)}100%{transform:scale(1)}}
 #yoKatman button.yo-pop{animation:yoPop .38s cubic-bezier(.34,1.56,.64,1);}
 .yo-mini-izgara{display:grid;grid-template-columns:repeat(2,1fr);gap:.4rem;margin-top:.55rem;}
