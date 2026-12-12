@@ -299,6 +299,7 @@ function yoAkisKartiHtml(card){
 // Veritabanına HİÇBİR ŞEY yazmaz; resim telefonun kendi paylaş menüsüne gider,
 // desteklemeyen tarayıcıda indirilir.
 const YO_RESIM_W=1080, YO_RESIM_H=1920;
+const YO_SITE='https://hggunay.github.io/project_ashbless/';   // karekod da bu adres (yo-karekod.png)
 function yoGorselYukle(src){
   return new Promise(ok=>{ const im=new Image(); im.onload=()=>ok(im); im.onerror=()=>ok(null); im.src=src; });
 }
@@ -482,7 +483,10 @@ async function yoResimPaylas(){
 async function yoDosyaGonder(dosya){
   try{
     if(navigator.canShare&&navigator.canShare({files:[dosya]})){
-      await navigator.share({files:[dosya],title:`${yoDurum?yoDurum.yil:''} Okuma Yolculuğum`});
+      // Alan kişi karekodla uğraşmasın: mesaja adres de girer (WhatsApp videonun altına yazar).
+      const yil=yoDurum?yoDurum.yil:'';
+      await navigator.share({files:[dosya],title:`${yil} Okuma Yolculuğum`,
+        text:`✨ ${yil} okuma yolculuğum · ${YO_SITE}`});
       return;
     }
   }catch(e){ if(e&&e.name==='AbortError') return; console.warn('share',e); }
