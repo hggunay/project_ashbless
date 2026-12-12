@@ -22,6 +22,17 @@ const YO_AYLAR=['Ocak','Şubat','Mart','Nisan','Mayıs','Haziran','Temmuz','Ağu
 
 function yoTsYil(ts){ return ts ? new Date(ts).getFullYear() : null; }
 
+// Tarih metni İKİ biçimde gelebiliyor: "2026-10-01" (uygulamanın yazdığı) ve
+// "04.12.2026" (elle girilen, olduğu gibi saklanıyor). Yalnız "2024" de olabilir.
+function yoTarihParca(d){
+  d=String(d||'').trim();
+  let m=d.match(/^(\d{4})(?:-(\d{1,2}))?/);
+  if(m) return {yil:+m[1], ay:m[2]?+m[2]:null};
+  m=d.match(/^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})/);
+  if(m) return {yil:+m[3], ay:+m[2]};
+  return {yil:null, ay:null};
+}
+
 // Okur tipi: en çok okunan türe göre tek cümle.
 function yoOkurTipi(kitaplar){
   const say={};
@@ -46,7 +57,8 @@ function yoOkurTipi(kitaplar){
 // Kartları hesapla. Verisi olmayan kart listeye girmez.
 function yoKartlar(yil){
   const kartlar=[];
-  const kitaplar=(typeof readBooksOf==='function'?readBooksOf(me,{dateRange:{year:yil}}):[]);
+  const kitaplar=(typeof readBooksOf==='function'?readBooksOf(me):[])
+    .filter(b=>yoTarihParca(b.endDate||b.month||b.yearOnly).yil===yil);
   const sayfali=kitaplar.filter(b=>Number(b.pages)>0);
   const toplamSayfa=sayfali.reduce((s,b)=>s+Number(b.pages),0);
 
@@ -61,7 +73,7 @@ function yoKartlar(yil){
       ek:`En kısası: ${kisa.title} · ${kisa.pages} sayfa`});
   }
   const aylar={};
-  kitaplar.forEach(b=>{ const d=String(b.endDate||b.month||''); if(d.length>=7){ const a=parseInt(d.substring(5,7),10); if(a>=1&&a<=12) aylar[a]=(aylar[a]||0)+1; } });
+  kitaplar.forEach(b=>{ const a=yoTarihParca(b.endDate||b.month).ay; if(a>=1&&a<=12) aylar[a]=(aylar[a]||0)+1; });
   const enAy=Object.keys(aylar).sort((a,b)=>aylar[b]-aylar[a])[0];
   if(enAy && aylar[enAy]>=2){
     kartlar.push({ikon:'🗓️', ust:'En çok okuduğun ay', baslik:YO_AYLAR[enAy-1], alt:`${aylar[enAy]} kitap`});
@@ -86,7 +98,7 @@ function yoKartlar(yil){
       ek: rozetler.slice(-5).map(r=>r.icon||'🏅').join(' ')});
   }
   // Okunma tarihi (readDate) — ekleme tarihi DEĞİL. Tarihsiz/"geçmişte okudum" sayılmaz.
-  const oykuler=((db.stories&&db.stories[me])||[]).filter(s=>s.status==='read'&&s.tur!=='yazi'&&!s.retroactive&&String(s.readDate||'').substring(0,4)===String(yil));
+  const oykuler=((db.stories&&db.stories[me])||[]).filter(s=>s.status==='read'&&s.tur!=='yazi'&&!s.retroactive&&yoTarihParca(s.readDate).yil===yil);
   if(oykuler.length){
     kartlar.push({ikon:'📖', ust:'Kısa Okumalarım', sayi:oykuler.length, birim:'öykü okudun'});
   }
@@ -232,7 +244,7 @@ document.addEventListener('keydown',ev=>{
 (function(){
   const st=document.createElement('style');
   st.textContent=`
-#yoKatman{position:fixed;inset:0;z-index:9999;background:radial-gradient(ellipse at 50% 30%,#3a2a12 0%,#1a1208 70%);color:var(--parchment,#f5edd6);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;}
+#yoKatman{position:fixed;inset:0;z-index:100000;background:radial-gradient(ellipse at 50% 30%,#3a2a12 0%,#1a1208 70%);color:var(--parchment,#f5edd6);display:flex;align-items:center;justify-content:center;user-select:none;-webkit-tap-highlight-color:transparent;overflow:hidden;}
 #yoKatman::before{content:'';position:absolute;inset:0;background-image:radial-gradient(1px 1px at 20% 30%,#e8c85a88,transparent),radial-gradient(1px 1px at 70% 60%,#e8c85a66,transparent),radial-gradient(1.5px 1.5px at 40% 80%,#e8c85a55,transparent),radial-gradient(1px 1px at 85% 20%,#e8c85a77,transparent);animation:yoParilti 6s ease-in-out infinite alternate;pointer-events:none;}
 @keyframes yoParilti{from{opacity:.4}to{opacity:1}}
 .yo-cubuklar{position:absolute;top:14px;left:14px;right:14px;display:flex;gap:4px;}
