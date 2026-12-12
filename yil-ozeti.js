@@ -559,7 +559,7 @@ document.addEventListener('keydown',ev=>{
 .yo-alt{font-family:'Crimson Pro',serif;font-size:1.2rem;margin-top:.5rem;}
 .yo-ek{font-family:'Crimson Pro',serif;font-size:1rem;opacity:.7;margin-top:.9rem;font-style:italic;}
 .yo-ipucu{position:absolute;bottom:22px;font-family:'Space Mono',monospace;font-size:.6rem;opacity:.35;letter-spacing:.1em;}
-.yo-son-dugmeler{display:flex;gap:.6rem;justify-content:center;flex-wrap:wrap;margin-top:1.8rem;}
+.yo-son-dugmeler{display:flex;flex-direction:column;align-items:center;gap:.55rem;margin-top:1.8rem;}.yo-son-dugmeler button{width:15rem;max-width:80vw;}
 .yo-son-dugmeler button{font-family:'Space Mono',monospace;font-size:.75rem;padding:.6rem 1rem;border-radius:20px;border:1px solid var(--gold,#c9a227);background:#c9a2271a;color:var(--parchment,#f5edd6);cursor:pointer;}
 .yo-banner{border-color:var(--gold,#c9a227);}
 .yo-pano{font-family:'Crimson Pro',serif;font-size:1rem;margin:.9rem auto 0;max-width:22rem;line-height:1.4;padding:.6rem .8rem;border:1px solid rgba(212,175,95,.55);border-radius:10px;background:rgba(212,175,95,.12);color:#f3e6c4;}.yo-pano b{color:#ffd98a;}
