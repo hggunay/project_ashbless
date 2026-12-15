@@ -12,7 +12,7 @@
 (function(){
 // Görünür sürüm (pomodoro panelinin altında): "cihaz hangi kodu çalıştırıyor?" tahmin edilmesin.
 // sw.js SURUM'u ve sayfalardaki ortak.js?s= ile BİRLİKTE artır.
-const SURUM_YAZI = "41";
+const SURUM_YAZI = "42";
 const PARCALAR = [
   "Ink_and_Candlelight", "Afternoon_Porch_Light", "Paperback_Afternoon",
   "Rain_Against_Glass", "Sunlight_Through_Leaves", "Tea_and_Grey_Skies",
@@ -675,7 +675,7 @@ $("mPomBasla").onclick = () => {
   panelDoldur();
 };
 function evreBasla(mod, tur, toplam){
-  D.bitti = false;
+  D.bitti = false; ekranAcik();
   const dakika = mod === "odak" ? D.sure.odak : mod === "uzun" ? D.sure.uzun : D.sure.mola;
   D.pom = { mod, tur, toplam: toplam || 0, bitis: Date.now() + dakika * 60000, kisildi: false }; yaz(D);
   if (mod === "odak"){
@@ -693,6 +693,7 @@ const turYazi = () => D.pom.toplam ? `${D.pom.tur} / ${D.pom.toplam}` : `${D.pom
 function bitisiBitir(){
   if (!D.bitti) return;
   D.bitti = false; yaz(D); sustur = false;
+  ekranAcik();                                         // uyanınca ekran kilidi yeniden açılır
 }
 function pomBitir(){
   D.pom = null; D.bitti = false; yaz(D); sustur = false;
@@ -714,6 +715,7 @@ function pomTik(){
       // ya da yeni pomodoro sesleri geri getirir. Sahne değişse de sessiz kalır (D.bitti kayıtlı).
       const n = D.pom.toplam;
       D.pom = null; D.bitti = true; yaz(D); sustur = true;
+      ekranBirak();   // ekran artık telefonun kendi süresiyle kararabilir (Gökşin 15.12: uyuyakalınca şarj bitiyordu)
       if (!muzik.paused) sus(muzik, 800);
       ortamSustur(800);
       $("mPomSure").textContent = ""; dugmeler(); panelDoldur();
@@ -795,7 +797,11 @@ document.addEventListener("fullscreenchange", yatayKilitle);
    her dokunuşta (açık değilse) yeniden denenir; arka plandan dönünce de. */
 const uyanik = typeof NoSleep === "function" ? new NoSleep() : null;
 async function ekranAcik(){
+  if (D.bitti) return;                                 // turlar bitti: ekranı açık TUTMA (▶ / ses / yeni pomodoro geri açar)
   try { if (uyanik && !uyanik.isEnabled) await uyanik.enable(); } catch (e) {}
+}
+function ekranBirak(){
+  try { if (uyanik && uyanik.isEnabled) uyanik.disable(); } catch (e) {}
 }
 addEventListener("pointerdown", ekranAcik);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ekranAcik(); });
