@@ -12,7 +12,7 @@
 (function(){
 // Görünür sürüm (pomodoro panelinin altında): "cihaz hangi kodu çalıştırıyor?" tahmin edilmesin.
 // sw.js SURUM'u ve sayfalardaki ortak.js?s= ile BİRLİKTE artır.
-const SURUM_YAZI = "42";
+const SURUM_YAZI = "43";
 const PARCALAR = [
   "Ink_and_Candlelight", "Afternoon_Porch_Light", "Paperback_Afternoon",
   "Rain_Against_Glass", "Sunlight_Through_Leaves", "Tea_and_Grey_Skies",
@@ -217,7 +217,7 @@ panel.innerHTML = `
   <label>Kaç tur? (boş = sınırsız) <input id="mTur" type="number" min="1" max="12" placeholder="∞"></label>
   <div class="alt"><button id="mPomBasla" class="ana">Başlat</button><button id="mPomKapat">Kapat</button></div>
   <div class="durum" id="mPomDurum"></div>
-  <div class="durum" style="opacity:.5;font-size:11px">sürüm ${SURUM_YAZI}</div>`;
+  <div class="durum" id="mSurum" style="opacity:.5;font-size:11px">sürüm ${SURUM_YAZI}</div>`;
 document.body.appendChild(panel);
 
 const sesPanel = document.createElement("div");
@@ -803,6 +803,19 @@ async function ekranAcik(){
 function ekranBirak(){
   try { if (uyanik && uyanik.isEnabled) uyanik.disable(); } catch (e) {}
 }
+/* TEŞHİS (15.12): tablette "Bitti!"den sonra ekran kararmadı, telefonda karardı. Panelin altında
+   hangi yolun kullanıldığı ve kilidin durumu görünür: "yeni yol" = Wake Lock, "video" = NoSleep videosu. */
+function kilitYaz(){
+  const el = $("mSurum"); if (!el) return;
+  let t = "kilit: yok";
+  if (uyanik){
+    const yol = "wakeLock" in navigator ? "yeni yol" : "video";
+    const v = uyanik.noSleepVideo;
+    t = `kilit: ${yol}, ${uyanik.isEnabled ? "açık" : "kapalı"}` + (v ? (v.paused ? " (video durdu)" : " (video oynuyor)") : "");
+  }
+  el.textContent = `sürüm ${SURUM_YAZI} · ${t}`;
+}
+setInterval(kilitYaz, 1500);
 addEventListener("pointerdown", ekranAcik);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") ekranAcik(); });
 ekranAcik();                                           // Wake Lock destekleniyorsa dokunuş beklemez
