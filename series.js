@@ -726,9 +726,27 @@ function removeBookFromSeries(seriesId, bookId, isPlanned, manualTitle){
 
 function updateSeriesTotal(seriesId, val){
   const data = mySeriesData();
-  if(data.series[seriesId]) data.series[seriesId].total = parseInt(val)||null;
+  const ser = data.series[seriesId];
+  if(ser) seriToplamYaz(ser.name, val);
   saveDb();
   renderSeriesList();
+}
+/* SERİ TOPLAMI TEK YERDEN (2026-12-20, Gökşin): Serilerim'deki kalemden de,
+   kitap modalindeki "Seri Toplam" kutusundan da yazılsa AYNI işi yapar —
+   seri kaydının hedefini (ser.total) ve o serideki BÜTÜN kitapların
+   seriesTotal'ını birlikte günceller. Böylece iki yer birbirinden kopmuyor
+   (eskiden kitaba yazılan sayı Serilerim'e hiç gitmiyordu). */
+function seriToplamYaz(seriesName, val){
+  const v = parseInt(val)||null;
+  const ad = normalizeSeries(seriesName||'');
+  if(!ad) return;
+  const data = mySeriesData();
+  Object.values(data.series||{}).forEach(ser=>{
+    if(normalizeSeries(ser.name||'')===ad) ser.total = v;
+  });
+  (db.books[me]||[]).forEach(b=>{
+    if(normalizeSeries(b.series||'')===ad) b.seriesTotal = v;
+  });
 }
 function toggleSeriesTotalEdit(seriesId){
   const v=document.getElementById('seriesTotalView_'+seriesId);

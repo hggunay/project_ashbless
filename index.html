@@ -2266,7 +2266,7 @@ try{
      gerekmesin, index.html zaten her deploy'da yükleniyor. -->
 <script src="map.js?s=20260919b"></script>
 <script src="coreading.js?s=20260919b"></script>
-<script src="series.js?s=20261006a"></script>
+<script src="series.js?s=20261220a"></script>
 <script src="feed.js?s=20261213a"></script>
 <script src="kutuphaneci.js?s=20261204a"></script>
 <script src="badges.js?s=20261101b"></script>
@@ -2478,6 +2478,20 @@ function normalizeGenre(g){
   return GENRE_NORMALIZE[low]||low;
 }
 
+/* Kitabın "toplam" sayısı ekranda (2026-12-20, Gökşin): kitaba kopyalanmıyor
+   (series.js startPlannedBook notu). Önce SERİ KAYDINDAN okunur — hedef ile
+   kayıtlı kitap sayısının büyüğü; seri kaydı yoksa kitabın kendi değeri.
+   Yazma tarafı tek: series.js seriToplamYaz. Bu yalnız GÖSTERİM. */
+function seriToplamGoster(book){
+  if(!book||!book.series) return null;
+  const u=viewing||me;
+  const ser=Object.values((db.seriesData&&db.seriesData[u]&&db.seriesData[u].series)||{})
+    .find(x=>normalizeSeries(x.name||'')===normalizeSeries(book.series));
+  if(!ser) return book.seriesTotal||null;
+  const n=(ser.books||[]).filter(bk=>bk.bookId||bk.manualTitle).length;
+  const t=Math.max(ser.total||book.seriesTotal||0,n);
+  return t||null;
+}
 function normalizeSeries(s){
   return (s||'').replace(/İ/g,'i').toLowerCase().trim()
     .replace(/ğ/g,'g').replace(/ü/g,'u').replace(/ş/g,'s')
@@ -6778,7 +6792,7 @@ function renderViewMode(book, fromShelf){
       <div class="vm-label">📚 Seri</div>
       <div class="vm-info-grid">
         <span class="vm-key">Seri Adı</span><span class="vm-val">${book.series}</span>
-        ${book.seriesNum||book.seriesTotal?`<span class="vm-key">Seri No</span><span class="vm-val">${book.seriesNum||'?'}${book.seriesTotal?'/'+book.seriesTotal:''}</span>`:''}
+        ${(()=>{const tot=seriToplamGoster(book);return book.seriesNum||tot?`<span class="vm-key">Seri No</span><span class="vm-val">${book.seriesNum||'?'}${tot?'/'+tot:''}</span>`:'';})()}
       </div>
     </div>`:'';
 
@@ -7055,7 +7069,7 @@ function renderEditMode(bookId, fromShelf){
             <button class="btn btn-sm" onclick="confirmSeriesRenameSingle()" style="background:rgba(74,103,65,.15);color:var(--moss);border:1px solid rgba(74,103,65,.3)">Sadece Bu Kitap</button>
           </div>`:''}
           ${dField('Seri No','seriesNum',book.seriesNum,'number',isMe)}
-          ${dField('Seri Toplam','seriesTotal',book.seriesTotal,'number',isMe)}
+          ${(()=>{const tot=seriToplamGoster(book);return dField('Seri Toplam','seriesTotal',isMe?book.seriesTotal:tot,'number',isMe,isMe&&tot?String(tot):undefined);})()}
           ${isMe?`<div class="detail-field">
   <span class="detail-field-label">Devam Ediyor</span>
   <input type="checkbox" ${(()=>{const s=Object.values((db.seriesData&&db.seriesData[me]&&db.seriesData[me].series)||{}).find(s=>normalizeSeries(s.name||'')=== normalizeSeries(book.series||''));return s&&s.ongoing?'checked':''})()}
@@ -7434,6 +7448,12 @@ function saveFieldCommit(bookId,field,value,applyWholeSeries){
 async function saveFieldTyped(bookId,field,type,rawVal){
   const book=(db.books[me]||[]).find(b=>b.id===bookId);if(!book)return;
   const prevValid=snapshotValidBooks();
+  // Seri toplamı kitaba değil SERİYE yazılır (2026-12-20) — bkz. series.js seriToplamYaz
+  if(field==='seriesTotal'&&book.series&&typeof seriToplamYaz==='function'){
+    seriToplamYaz(book.series,rawVal);
+    recalcSeriesCompletion(bookId);
+    saveDb();renderSafe();checkAndAwardBadges(prevValid);return;
+  }
   // Bitiş tarihi alanına sadece yıl girilmişse (4 haneli sayı) yearOnly olarak kaydet
   // ⚠️ `type==='date'` koşulu KALDIRILDI (2026-09-18): kitap kartındaki kutu
   // 'text' gönderiyor, bu dal hiç çalışmıyordu — "2018" ham metin olarak
@@ -10538,7 +10558,7 @@ function renderBookList(){
         <span class="book-title-text">${noTitle?'⚠️ Başlıksız kayıt — tıkla ve düzenle':escapeHtml(b.title)}${birlikteIkonuGorunsun(b)?' 👥':''}</span>
         ${b.author?`<span class="book-meta">— ${escapeHtml(b.author)}${b.country?' · '+escapeHtml(b.country):''}</span>`:''}
         ${dateDisplay?`<span class="book-meta">${dateDisplay}</span>`:''}
-        ${b.series?`<span class="book-series-text">📚 ${escapeHtml(b.series)}${b.seriesNum?` #${b.seriesNum}`:''}${b.seriesTotal?`/${b.seriesTotal}`:''}</span>`:''}
+        ${b.series?`<span class="book-series-text">📚 ${escapeHtml(b.series)}${b.seriesNum?` #${b.seriesNum}`:''}${(()=>{const t=seriToplamGoster(b);return t?`/${t}`:'';})()}</span>`:''}
         ${tags?`<div class="book-tags-row">${tags}</div>`:''}
       </div>
     </div>`;
