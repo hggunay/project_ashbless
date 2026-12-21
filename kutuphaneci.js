@@ -187,6 +187,9 @@ function kutAmbiyans(uyeler) {
     // 27.11 — okunuş bulmacaları (cevap yazılmaz, okur sesli okuyup çözer)
     'Masama İngilizce bir not bırakılmış: «I but are can, I run each teen me?» Sözlüğe bakan anlamadı, sesli okuyan anladı. Burası kütüphane, cevabı fısıldayın 🌙🤫',
     'Raflar arasında bir okur ayağını tutup sızlanıyordu. Yanından geçen bir İngiliz sordu: «Thee can me but the?» Okur hemen anladı. Siz de sesli okuyun 🌵',
+    // 21.12 — sohbetten
+    'Eski bir kural: bir şeyin gerçek adını bilmeyen ona hükmedemez. Kitaplar da öyledir. Adını öğrenmeden seni bırakmazlar 🌊',
+    'Bir kitabı yarıda bırakmak da bir okumadır. Kapağı nazikçe kapatan okur, kitabı kırmadan vedalaşmış olur 🕯️',
   ];
   if (r) {
     L.push(`Bu gece raflar arasında dolaştım ve ${kutKitap(r)} kitabının yerini değiştirdim. Fark eden olursa ödül yok. Sadece ben bilirim 👻`);
