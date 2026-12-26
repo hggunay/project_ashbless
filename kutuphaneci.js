@@ -190,6 +190,7 @@ function kutAmbiyans(uyeler) {
     // 21.12 — sohbetten
     'Eski bir kural: bir şeyin gerçek adını bilmeyen ona hükmedemez. Kitaplar da öyledir. Adını öğrenmeden seni bırakmazlar 🌊',
     'Bir kitabı yarıda bırakmak da bir okumadır. Kapağı nazikçe kapatan okur, kitabı kırmadan vedalaşmış olur 🕯️',
+    'Geç kalan yolculuk, yapılmamış yolculuk değildir. Yarım kalan kitaba dönenler de bunu bilir 🕯️',
   ];
   if (r) {
     L.push(`Bu gece raflar arasında dolaştım ve ${kutKitap(r)} kitabının yerini değiştirdim. Fark eden olursa ödül yok. Sadece ben bilirim 👻`);
