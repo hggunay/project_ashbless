@@ -31,7 +31,7 @@
   const st=document.createElement('style');
   st.textContent=`
 #reklamSerit{position:fixed;left:0;right:0;bottom:0;z-index:150;box-sizing:content-box;height:36px;padding-bottom:env(safe-area-inset-bottom,0px);
-  background:#120b04;border-top:1px solid rgba(201,162,39,.45);pointer-events:none;}
+  background:#120b04;border-top:1px solid rgba(201,162,39,.45);cursor:default;-webkit-user-select:none;user-select:none;}
 #reklamSerit span{display:flex;align-items:center;justify-content:center;text-align:center;height:36px;padding:0 10px;overflow:hidden;
   font-family:'Crimson Pro',serif;font-size:11px;line-height:14px;color:#c9b88c;transition:opacity .5s;}
 #scrollTopBtn{bottom:calc(36px + 1rem + env(safe-area-inset-bottom,0px));}
